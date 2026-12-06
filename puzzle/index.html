@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Cat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game">
+    <div class="room" id="room">
+      <div class="window"></div>
+      <div class="bowl"></div>
+      <div class="floor"></div>
+      <div class="cat" id="cat" data-anim="idle"><div class="sprite"></div></div>
+    </div>
+
+    <section class="bars" aria-label="Cat status">
+      <div class="row"><span>Mood</span><div class="bar"><i id="mood"></i></div></div>
+      <div class="row"><span>Food</span><div class="bar"><i id="food"></i></div></div>
+      <div class="row"><span>Dirty</span><div class="bar"><i id="dirt"></i></div></div>
+    </section>
+
+    <nav class="actions">
+      <button data-act="feed">Feed</button>
+      <button data-act="pet">Pet</button>
+      <button data-act="wash">Wash</button>
+      <button id="mute" aria-pressed="false">Sound on</button>
+    </nav>
+  </main>
+
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
