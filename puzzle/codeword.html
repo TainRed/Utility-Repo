@@ -74,6 +74,11 @@ legend{font-weight:700;margin-bottom:6px}
 .seg label:has(input:checked){background:var(--soft);border-color:var(--indigo)}
 .seg small{display:block;color:#555}
 
+.prow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.prow .tn{padding:0;min-width:1.8em;text-align:right}
+.prow input{flex:1;min-width:0}
+.prow .x{padding:4px 12px;font-size:1.2rem;line-height:1}
+
 /* share dialog */
 dialog{border:0;border-radius:10px;padding:18px;width:min(440px,94vw)}
 dialog::backdrop{background:rgba(30,30,60,.55)}
@@ -115,12 +120,14 @@ dialog h2{margin:0 0 10px;font-size:1.2rem;color:var(--indigo)}
   <div class="paper">
     <h1>Make a codeword puzzle</h1>
     <label class="f"><span>Title</span><input type="text" id="cTitle" value="The Fantastic Word Puzzle" maxlength="80"></label>
-    <label class="f"><span>Phrases <small>(one per line, each becomes a numbered clue)</small></span>
-      <textarea id="cLines">Crack the code
-Every letter has a number
-Same number means same letter
-You are a fantastic puzzler</textarea></label>
-    <p><button class="btn" type="button" id="rand">Random phrase</button></p>
+    <fieldset>
+      <legend>Phrases <small style="font-weight:400;color:#555">(press Enter for the next one)</small></legend>
+      <div id="rows"></div>
+      <div class="bar" style="margin:8px 0 0">
+        <button class="btn" type="button" id="addRow">Add phrase</button>
+        <button class="btn" type="button" id="rand">Random phrases</button>
+      </div>
+    </fieldset>
     <fieldset>
       <legend>Difficulty</legend>
       <div class="seg">
@@ -163,7 +170,7 @@ You are a fantastic puzzler</textarea></label>
   <div class="stack">
     <button class="btn main" id="printP">Print puzzle</button>
     <button class="btn" id="printA">Print answers</button>
-    <button class="btn" id="newPhrase">Random phrase</button>
+    <button class="btn" id="newPhrase">Random phrases</button>
     <button class="btn" id="reroll">New letter code</button>
     <button class="btn" id="edit">Edit puzzle</button>
     <button class="btn" id="close">Close</button>
@@ -2612,18 +2619,53 @@ $('#clear').onclick=()=>{
 
 /* ---------- random phrases (phrases.json) ---------- */
 let PH=null;
-async function pick(avoid){
+async function pickMany(n,avoid=[]){
   try{if(!PH){const r=await fetch('phrases.json');if(!r.ok)throw 0;PH=await r.json()}}
   catch(e){toast('Could not load phrases.json. Keep it next to this page.');return null}
-  let s;do{s=PH[Math.floor(Math.random()*PH.length)]}while(PH.length>1&&s===avoid);
-  return s;
+  const pool=PH.filter(s=>!avoid.includes(s));
+  return shuffle(pool,Math.random).slice(0,n);
 }
-$('#rand').onclick=async()=>{const s=await pick($('#cLines').value.trim());if(s)$('#cLines').value=s};
-$('#newPhrase').onclick=async()=>{const s=await pick(P.def.l[0]);if(s)setDef({...P.def,l:[s],s:newSeed()})};
+const howMany=()=>Math.random()<.5?4:5;
+$('#rand').onclick=async()=>{const l=await pickMany(howMany(),rowsGet());if(l)rowsSet(l)};
+$('#newPhrase').onclick=async()=>{const l=await pickMany(howMany(),P.def.l);if(l)setDef({...P.def,l,s:newSeed()})};
+
+/* ---------- phrase rows ---------- */
+const rowsGet=()=>[...document.querySelectorAll('#rows input')].map(i=>i.value.trim()).filter(s=>/[a-z]/i.test(s));
+function renumber(){document.querySelectorAll('#rows .prow').forEach((r,k)=>r.querySelector('.tn').textContent=(k+1)+'.')}
+function addRow(v='',focus=false,after=null){
+  const d=document.createElement('div');d.className='prow';
+  d.innerHTML='<span class="tn"></span><input type="text" maxlength="90" aria-label="Phrase"><button type="button" class="btn x" aria-label="Remove phrase">&times;</button>';
+  d.querySelector('input').value=v;
+  after?after.after(d):$('#rows').append(d);
+  renumber();if(focus)d.querySelector('input').focus();
+  return d;
+}
+function rowsSet(arr){$('#rows').innerHTML='';(arr.length?arr:['']).forEach(v=>addRow(v))}
+$('#addRow').onclick=()=>addRow('',true);
+$('#rows').addEventListener('keydown',e=>{
+  const row=e.target.closest('.prow');if(!row||e.target.tagName!=='INPUT')return;
+  if(e.key==='Enter'){e.preventDefault();addRow('',true,row)}
+  else if(e.key==='Backspace'&&!e.target.value&&$('#rows').children.length>1){
+    e.preventDefault();const prev=row.previousElementSibling||row.nextElementSibling;row.remove();renumber();prev.querySelector('input').focus();
+  }
+});
+$('#rows').addEventListener('paste',e=>{
+  const lines=(e.clipboardData.getData('text')||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(lines.length<2)return;
+  e.preventDefault();const row=e.target.closest('.prow');
+  row.querySelector('input').value=lines[0];
+  let last=row;lines.slice(1).forEach(l=>last=addRow(l,false,last));
+});
+$('#rows').addEventListener('click',e=>{
+  const x=e.target.closest('.x');if(!x)return;
+  const row=x.closest('.prow');
+  if($('#rows').children.length>1){row.remove();renumber()}else row.querySelector('input').value='';
+});
+rowsSet(['Crack the code','Every letter has a number','Same number means same letter','You are a fantastic puzzler']);
 
 /* ---------- creator ---------- */
 $('#create').onclick=()=>{
-  const l=$('#cLines').value.split('\n').map(s=>s.trim()).filter(s=>/[a-z]/i.test(s));
+  const l=rowsGet();
   const err=$('#cErr');
   if(!l.length||new Set(l.join('').toUpperCase().replace(/[^A-Z]/g,'')).size<3){err.textContent='Add at least one phrase with a few different letters.';err.hidden=false;return}
   err.hidden=true;
@@ -2653,7 +2695,7 @@ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#url').v
 $('#diff').onchange=()=>setDef({...P.def,d:$('#diff').value});
 $('#reroll').onclick=()=>setDef({...P.def,s:newSeed()});
 $('#edit').onclick=()=>{
-  $('#cTitle').value=P.def.t||'';$('#cLines').value=P.def.l.join('\n');$('#cFoot').value=P.def.f||'';
+  $('#cTitle').value=P.def.t||'';rowsSet(P.def.l);$('#cFoot').value=P.def.f||'';
   document.querySelector(`input[name=d][value=${P.def.d}]`).checked=true;
   $('#dlg').close();location.hash='';
 };
