@@ -43,6 +43,8 @@ h1{margin:0 0 12px;font-size:clamp(1.4rem,5vw,2rem);line-height:1.15;color:var(-
 .cell.given .l{color:var(--indigo)}
 .cell.sel{background:var(--sel)}
 .cell.ok .l{color:var(--good)}
+.cell.dup{background:#ff9a9a}
+.cell.dup .l{color:#7a0f0f}
 .cell.bad .l{color:var(--bad)}
 .pn{display:flex;align-items:flex-end;padding:0 3px;font-weight:700}
 
@@ -2573,10 +2575,16 @@ function advance(){
   const nxt=[...o.slice(i+1),...o.slice(0,i)].find(n=>!letterFor(n));
   if(nxt!=null)sel=nxt;
 }
+function flash(nums){
+  document.querySelectorAll('#tips .cell').forEach(b=>b.classList.toggle('dup',nums.includes(+b.dataset.n)));
+  clearTimeout(flash.t);flash.t=setTimeout(()=>document.querySelectorAll('.cell.dup').forEach(b=>b.classList.remove('dup')),1800);
+}
 function setLetter(L){
   if(sel==null)return toast('Tap a box first');
   if(P.clues.has(sel))return toast('That letter is already given');
-  if(P.clues.has(P.numOf[L]))return toast(L+' is already given');
+  if(P.clues.has(P.numOf[L])){flash([P.numOf[L]]);return toast(L+' is already given')}
+  const old=Object.keys(guess).filter(m=>guess[m]===L).map(Number);
+  if(old.length&&old[0]!==sel){flash(old);toast(L+' was already used, so it moved here')}
   for(const m in guess)if(guess[m]===L)delete guess[m];
   guess[sel]=L;checked=false;save();advance();paint();
 }
