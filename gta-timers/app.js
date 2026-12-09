@@ -85,3 +85,14 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
+
+// Tabs: show one section at a time
+const nav = document.createElement("nav");
+const grids = [...app.querySelectorAll(".grid")];
+const show = i => grids.forEach((g, n) => { g.hidden = n !== i; nav.children[n].setAttribute("aria-pressed", n === i); });
+Object.keys(groups).forEach((title, i) => {
+  const b = document.createElement("button");
+  b.textContent = title; b.onclick = () => show(i); nav.append(b);
+});
+app.prepend(nav);
+show(0);
