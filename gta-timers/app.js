@@ -59,6 +59,7 @@ for (const [title, items] of Object.entries(groups)) {
     const q = x => el.querySelector(x);
     // Optional own screenshot: img/<id>.jpg replaces the icon
     const img = new Image();
+    img.onerror = () => { if (img.src.endsWith(".jpg")) img.src = `img/${id}.svg`; };
     img.onload = () => { q(".pic").style.backgroundImage = `url(${img.src})`; q(".pic").textContent = ""; };
     img.src = `img/${id}.jpg`;
     q(".go").onclick = () => {
@@ -96,3 +97,40 @@ Object.keys(groups).forEach((title, i) => {
 });
 app.prepend(nav);
 show(0);
+
+// Picture link: your own image address, saved in this browser only
+for (const { s, q } of cards) {
+  const b = document.createElement("button");
+  const apply = () => {
+    if (!s.pic) return;
+    const test = new Image();
+    test.onload = () => { q(".pic").textContent = ""; q(".pic").style.backgroundImage = `url(${JSON.stringify(s.pic)})`; };
+    test.src = s.pic;
+  };
+  b.textContent = "Picture link";
+  b.onclick = () => {
+    const url = prompt("Paste an image address (leave empty to go back to the drawing)", s.pic || "");
+    if (url === null) return;
+    s.pic = url.trim(); save();
+    if (s.pic) apply(); else location.reload();
+  };
+  q(".body").append(b);
+  // Wait for the default drawing to load first, so it doesn't overwrite yours
+  addEventListener("load", () => setTimeout(apply, 500));
+  apply();
+}
+
+// Click a picture to see the official artwork on the wiki
+const WIKI = "https://gta.fandom.com/wiki/";
+const links = {"bunker": "File:Gunrunning-GTAO-Artwork.jpg", "casino": "The_Diamond_Casino_Heist", "cayosolo": "GTA_Online:_The_Cayo_Perico_Heist", "cayocrew": "GTA_Online:_The_Cayo_Perico_Heist", "fleeca": "Heists_in_GTA_Online", "prison": "Heists_in_GTA_Online", "humane": "Heists_in_GTA_Online", "series": "Heists_in_GTA_Online", "pacific": "Heists_in_GTA_Online", "kortzsolo": "Heists_in_GTA_Online", "kortzcrew": "Heists_in_GTA_Online", "cluck": "Heists_in_GTA_Online", "knoway": "Heists_in_GTA_Online", "dd1": "GTA_Online:_The_Doomsday_Heist", "dd2": "GTA_Online:_The_Doomsday_Heist", "dd3": "GTA_Online:_The_Doomsday_Heist", "payphone": "GTA_Online:_The_Contract", "security": "GTA_Online:_The_Contract", "dre": "GTA_Online:_The_Contract", "acid": "Updates_in_GTA_Online", "mc": "Updates_in_GTA_Online", "safe": "Updates_in_GTA_Online", "auto": "Updates_in_GTA_Online", "vip": "Updates_in_GTA_Online", "terror": "Updates_in_GTA_Online", "club": "Updates_in_GTA_Online", "fooligan": "Updates_in_GTA_Online"};
+const ids = Object.values(groups).flat().map(item => item[0]);
+cards.forEach(({ q }, i) => {
+  const a = document.createElement("a");
+  a.href = WIKI + (links[ids[i]] || "Grand_Theft_Auto_Online/Artwork");
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.textContent = "Artwork on GTA Wiki (© Rockstar Games)";
+  q(".body").append(a);
+  q(".pic").style.cursor = "pointer";
+  q(".pic").onclick = () => a.click();
+});
